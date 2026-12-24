@@ -1,5 +1,11 @@
 # @ssecd/jkn
 
+## 0.9.4
+
+### Patch Changes
+
+- 7f1b5ba: Fix async config function being called multiple times under concurrent access.
+
 ## 0.9.3
 
 ### Patch Changes
