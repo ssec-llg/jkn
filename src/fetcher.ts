@@ -242,9 +242,7 @@ export class Fetcher {
 	private async applyConfig() {
 		if (this.configured) return;
 
-		// Cache the in-flight load so concurrent send()/getConfig() calls share
-		// a single user config function invocation, as documented in the README
-		// ("fungsi pada constructor parameter tersebut hanya akan dipanggil satu kali").
+		// Share one in-flight config load across concurrent calls.
 		this.configPromise ??= this.loadConfig().catch((error: unknown) => {
 			// Clear the cached promise so a later call can retry after a failed load.
 			this.configPromise = undefined;
