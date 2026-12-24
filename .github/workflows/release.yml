@@ -2,7 +2,10 @@ name: Release
 
 on:
   workflow_dispatch:
-  pull_request:
+  # pull_request_target (not pull_request) runs in the base repo context, so GITHUB_TOKEN
+  # keeps write access for PRs merged from forks. Checkout defaults to the base branch,
+  # so no untrusted PR code is executed.
+  pull_request_target:
     branches:
       - main
     types:
@@ -20,7 +23,7 @@ jobs:
     # prevents from running on forks
     if: >
       (github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'pull_request' && github.event.pull_request.merged == true))
+      (github.event_name == 'pull_request_target' && github.event.pull_request.merged == true))
       && github.repository == 'ssecd/jkn'
     runs-on: ubuntu-latest
     steps:
