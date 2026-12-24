@@ -47,6 +47,45 @@ describe('Fetcher', () => {
 
 		expect(config2.apotekUserKey).toEqual(config2.vclaimUserKey);
 	});
+
+	it('calls async config function only once under concurrent access', async () => {
+		let calls = 0;
+		const fetcher = new Fetcher(async () => {
+			calls++;
+			await new Promise((resolve) => setTimeout(resolve, 10));
+			return { consId: 'test-cons-id', consSecret: 'test-cons-secret' };
+		});
+
+		const [a, b, c] = await Promise.all([
+			fetcher.getConfig(),
+			fetcher.getConfig(),
+			fetcher.getConfig()
+		]);
+
+		expect(calls).toBe(1);
+		expect(a.consId).toBe('test-cons-id');
+		expect(b).toBe(a);
+		expect(c).toBe(a);
+
+		// invalidateConfig() is the documented way to re-read the configuration.
+		await fetcher.invalidateConfig();
+		expect(calls).toBe(2);
+	});
+
+	it('retries config function after a failed load', async () => {
+		let calls = 0;
+		const fetcher = new Fetcher(async () => {
+			calls++;
+			if (calls === 1) throw new Error('config source unavailable');
+			return { consId: 'test-cons-id', consSecret: 'test-cons-secret' };
+		});
+
+		await expect(fetcher.getConfig()).rejects.toThrow('config source unavailable');
+
+		const config = await fetcher.getConfig();
+		expect(calls).toBe(2);
+		expect(config.consId).toBe('test-cons-id');
+	});
 });
 
 describe('normalizePath', () => {

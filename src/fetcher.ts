@@ -219,6 +219,8 @@ export class Fetcher {
 
 	private configured = false;
 
+	private configPromise: Promise<void> | undefined = undefined;
+
 	private config: Config = {
 		mode: process.env.NODE_ENV !== 'production' ? 'development' : process.env.NODE_ENV,
 		ppkCode: process.env.JKN_PPK_CODE ?? '',
@@ -240,6 +242,16 @@ export class Fetcher {
 	private async applyConfig() {
 		if (this.configured) return;
 
+		// Share one in-flight config load across concurrent calls.
+		this.configPromise ??= this.loadConfig().catch((error: unknown) => {
+			// Clear the cached promise so a later call can retry after a failed load.
+			this.configPromise = undefined;
+			throw error;
+		});
+		await this.configPromise;
+	}
+
+	private async loadConfig() {
 		if (typeof this.userConfig === 'object') {
 			this.config = this.mergeConfig(this.config, this.userConfig);
 		} else if (typeof this.userConfig === 'function') {
@@ -383,6 +395,7 @@ export class Fetcher {
 
 	async invalidateConfig() {
 		this.configured = false;
+		this.configPromise = undefined;
 		await this.applyConfig();
 	}
 
